@@ -14,13 +14,17 @@ import Unit from '@civ-clone/core-unit/Unit';
  * nine delayed actions are not: they close over a completion turn and a piece
  * of work, and a save has to carry those as a `PendingEffect`.
  *
+ * An enemy the rules hide from the unit's player (`Seen`: a submarine nobody
+ * has found) isn't visible, and waking for it would say it was there.
+ *
  * It used to be built inline in `perform`, closing over `this.from()` and the
  * action's own registry, which made it look like it held action state. It
  * never did.
  */
 export declare const sleeping: (
   unit: Unit,
-  unitRegistry?: UnitRegistry
+  unitRegistry?: UnitRegistry,
+  ruleRegistry?: RuleRegistry
 ) => Sleeping;
 export declare class Sleep extends DelayedAction {
   private _unitRegistry;

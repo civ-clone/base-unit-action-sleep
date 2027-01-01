@@ -20,6 +20,7 @@ import Effect from '@civ-clone/core-rule/Effect';
 import Sleeping from './Rules/Sleeping';
 import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
+import { isSeenBy } from '@civ-clone/base-unit-seen/lib/seen';
 
 /**
  * The `Sleeping` rule for a unit, built the same way fresh or restored.
@@ -30,13 +31,17 @@ import Unit from '@civ-clone/core-unit/Unit';
  * nine delayed actions are not: they close over a completion turn and a piece
  * of work, and a save has to carry those as a `PendingEffect`.
  *
+ * An enemy the rules hide from the unit's player (`Seen`: a submarine nobody
+ * has found) isn't visible, and waking for it would say it was there.
+ *
  * It used to be built inline in `perform`, closing over `this.from()` and the
  * action's own registry, which made it look like it held action state. It
  * never did.
  */
 export const sleeping = (
   unit: Unit,
-  unitRegistry: UnitRegistry = unitRegistryInstance
+  unitRegistry: UnitRegistry = unitRegistryInstance,
+  ruleRegistry: RuleRegistry = ruleRegistryInstance
 ): Sleeping =>
   new Sleeping(
     new Criterion((): boolean =>
@@ -46,7 +51,11 @@ export const sleeping = (
         .some((tile: Tile): boolean =>
           unitRegistry
             .getByTile(tile)
-            .some((other: Unit): boolean => other.player() !== unit.player())
+            .some(
+              (other: Unit): boolean =>
+                other.player() !== unit.player() &&
+                isSeenBy(other, unit.player(), ruleRegistry)
+            )
         )
     ),
     new Effect((): void => {
@@ -75,7 +84,9 @@ export class Sleep extends DelayedAction {
     this.unit().setActive(false);
     this.unit().moves().set(0);
 
-    this.unit().setBusy(sleeping(this.unit(), this._unitRegistry));
+    this.unit().setBusy(
+      sleeping(this.unit(), this._unitRegistry, this.ruleRegistry())
+    );
   }
 }
 
@@ -90,7 +101,7 @@ export class Sleep extends DelayedAction {
 busyRegistryInstance.register(
   Sleeping,
   (unit: Unit, context: BusyContext = {}): Sleeping =>
-    sleeping(unit, context.units)
+    sleeping(unit, context.units, context.rules)
 );
 
 export default Sleep;

@@ -1,6 +1,6 @@
 {
   "name": "@civ-clone/base-unit-action-sleep",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "repository": "git@github.com:civ-clone/base-unit-action-sleep.git",
   "keywords": [
     "typescript",
@@ -35,6 +35,7 @@
     "typescript": "^4.0.0"
   },
   "dependencies": {
+    "@civ-clone/base-unit-seen": "^0.1.0",
     "@civ-clone/core-rule": "^0.1.0",
     "@civ-clone/core-turn-based-game": "^0.1.0",
     "@civ-clone/core-unit": "^0.1.33",

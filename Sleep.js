@@ -9,6 +9,7 @@ const Criterion_1 = require("@civ-clone/core-rule/Criterion");
 const DelayedAction_1 = require("@civ-clone/core-unit/DelayedAction");
 const Effect_1 = require("@civ-clone/core-rule/Effect");
 const Sleeping_1 = require("./Rules/Sleeping");
+const seen_1 = require("@civ-clone/base-unit-seen/lib/seen");
 /**
  * The `Sleeping` rule for a unit, built the same way fresh or restored.
  *
@@ -18,16 +19,20 @@ const Sleeping_1 = require("./Rules/Sleeping");
  * nine delayed actions are not: they close over a completion turn and a piece
  * of work, and a save has to carry those as a `PendingEffect`.
  *
+ * An enemy the rules hide from the unit's player (`Seen`: a submarine nobody
+ * has found) isn't visible, and waking for it would say it was there.
+ *
  * It used to be built inline in `perform`, closing over `this.from()` and the
  * action's own registry, which made it look like it held action state. It
  * never did.
  */
-const sleeping = (unit, unitRegistry = UnitRegistry_1.instance) => new Sleeping_1.default(new Criterion_1.default(() => unit
+const sleeping = (unit, unitRegistry = UnitRegistry_1.instance, ruleRegistry = RuleRegistry_1.instance) => new Sleeping_1.default(new Criterion_1.default(() => unit
     .tile()
     .getSurroundingArea(unit.visibility().value())
     .some((tile) => unitRegistry
     .getByTile(tile)
-    .some((other) => other.player() !== unit.player()))), new Effect_1.default(() => {
+    .some((other) => other.player() !== unit.player() &&
+    (0, seen_1.isSeenBy)(other, unit.player(), ruleRegistry)))), new Effect_1.default(() => {
     unit.setActive();
     unit.setBusy();
 }));
@@ -40,7 +45,7 @@ class Sleep extends DelayedAction_1.default {
     perform() {
         this.unit().setActive(false);
         this.unit().moves().set(0);
-        this.unit().setBusy((0, exports.sleeping)(this.unit(), this._unitRegistry));
+        this.unit().setBusy((0, exports.sleeping)(this.unit(), this._unitRegistry, this.ruleRegistry()));
     }
 }
 exports.Sleep = Sleep;
@@ -52,6 +57,6 @@ exports.Sleep = Sleep;
 //
 // It looks for enemies among the loading game's units, so a unit loaded into a game with its own registries wakes for
 // that game's enemies (civ-clone/web-renderer#248).
-BusyRegistry_1.instance.register(Sleeping_1.default, (unit, context = {}) => (0, exports.sleeping)(unit, context.units));
+BusyRegistry_1.instance.register(Sleeping_1.default, (unit, context = {}) => (0, exports.sleeping)(unit, context.units, context.rules));
 exports.default = Sleep;
 //# sourceMappingURL=Sleep.js.map
